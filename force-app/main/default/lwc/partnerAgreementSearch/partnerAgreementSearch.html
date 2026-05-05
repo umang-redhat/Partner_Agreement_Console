@@ -1,0 +1,233 @@
+<template>
+    <div class="slds-p-around_medium">
+
+        <!-- Header (hidden when embedded inside the console) -->
+        <template if:false={embedded}>
+            <div class="slds-m-bottom_medium">
+                <h1 class="slds-text-heading_medium slds-m-bottom_xx-small">Partner Agreement Search</h1>
+                <p class="slds-text-body_small slds-text-color_weak">
+                    Apply filters and click <strong>Search</strong> to find partner agreements.
+                </p>
+            </div>
+        </template>
+
+        <!-- Filter panel -->
+        <div class="slds-box slds-theme_default slds-m-bottom_small">
+            <div class="slds-grid slds-wrap slds-gutters_small">
+
+                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-p-around_xx-small">
+                    <div class="slds-form-element">
+                        <label class="slds-form-element__label" for="inp-account">Account Name</label>
+                        <div class="slds-form-element__control">
+                            <input id="inp-account" data-id="accountName" type="text"
+                                class="slds-input" placeholder="e.g. Acme" onkeydown={handleEnter} />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-p-around_xx-small">
+                    <div class="slds-form-element">
+                        <label class="slds-form-element__label" for="inp-mdm">MDM ID</label>
+                        <div class="slds-form-element__control">
+                            <input id="inp-mdm" data-id="mdmId" type="text"
+                                class="slds-input" placeholder="e.g. MDM-001" onkeydown={handleEnter} />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-p-around_xx-small">
+                    <lightning-combobox
+                        data-id="agreementType"
+                        label="Agreement Type"
+                        value={selectedAgreementType}
+                        options={typeOptions}
+                    ></lightning-combobox>
+                </div>
+
+                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-p-around_xx-small">
+                    <lightning-combobox
+                        data-id="status"
+                        label="Status"
+                        value={selectedStatus}
+                        options={statusOptions}
+                    ></lightning-combobox>
+                </div>
+
+                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-p-around_xx-small">
+                    <div class="slds-form-element">
+                        <label class="slds-form-element__label" for="inp-actfrom">Activation Date From</label>
+                        <div class="slds-form-element__control">
+                            <input id="inp-actfrom" data-id="actFrom" type="date" class="slds-input" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-p-around_xx-small">
+                    <div class="slds-form-element">
+                        <label class="slds-form-element__label" for="inp-actto">Activation Date To</label>
+                        <div class="slds-form-element__control">
+                            <input id="inp-actto" data-id="actTo" type="date" class="slds-input" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-p-around_xx-small btn-col">
+                    <lightning-button variant="brand"   label="Search" onclick={handleSearch}
+                        class="slds-m-right_x-small"></lightning-button>
+                    <lightning-button variant="neutral" label="Clear"  onclick={handleClear}></lightning-button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Error -->
+        <template if:true={errorMessage}>
+            <div class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small" role="alert">
+                <span>{errorMessage}</span>
+            </div>
+        </template>
+
+        <!-- Page-cap warning: OFFSET > 2 000 (Salesforce platform limit) -->
+        <template if:true={isPageCapped}>
+            <div class="slds-notify slds-notify_alert slds-alert_warning slds-m-bottom_small" role="alert">
+                <lightning-icon icon-name="utility:warning" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                You have reached the maximum browsable depth (2,000 records). Apply tighter filters or use the
+                <strong>Agreement Type</strong> or <strong>Status</strong> filter to narrow results.
+            </div>
+        </template>
+
+        <!-- Truncation warning: Select All hit the 50 000-record limit -->
+        <template if:true={isSelectAllTruncated}>
+            <div class="slds-notify slds-notify_alert slds-alert_warning slds-m-bottom_small" role="alert">
+                <lightning-icon icon-name="utility:warning" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                Your filtered result exceeds 50,000 records. Only the first 50,000 agreements were selected.
+                Apply tighter filters for a complete selection.
+            </div>
+        </template>
+
+        <!-- Toolbar -->
+        <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_small">
+
+            <div class="slds-grid slds-grid_vertical-align-center">
+                <span class="slds-text-body_small slds-text-color_weak slds-m-right_small">{resultSummary}</span>
+                <template if:true={selectedSummary}>
+                    <span class="slds-badge slds-badge_lightest">{selectedSummary}</span>
+                </template>
+            </div>
+
+            <div class="slds-grid slds-grid_vertical-align-center">
+                <!-- Select All Results -->
+                <lightning-button
+                    variant="neutral"
+                    label={selectAllLabel}
+                    disabled={disableSelectAll}
+                    onclick={handleSelectAll}
+                    class="slds-m-right_small"
+                ></lightning-button>
+
+                <!-- Re-acceptance -->
+                <lightning-button
+                    variant="brand-outline"
+                    label="Send for Re-acceptance"
+                    disabled={disableReacceptance}
+                    onclick={handleSendReacceptance}
+                    class="slds-m-right_small"
+                ></lightning-button>
+
+                <!-- Pagination -->
+                <lightning-button label="Previous" disabled={disablePrev}
+                    onclick={handlePrev} class="slds-m-right_x-small"></lightning-button>
+                <lightning-button label="Next" disabled={disableNext}
+                    onclick={handleNext}></lightning-button>
+            </div>
+
+        </div>
+
+        <!-- Spinner -->
+        <template if:true={isLoading}>
+            <div class="slds-align_absolute-center slds-m-vertical_medium">
+                <lightning-spinner alternative-text="Loading" size="medium"></lightning-spinner>
+            </div>
+        </template>
+
+        <!-- Table -->
+        <lightning-datatable
+            key-field="agreementId"
+            data={rows}
+            columns={columns}
+            selected-rows={selectedIds}
+            row-number-offset={rowNumberOffset}
+            sorted-by={sortField}
+            sorted-direction={sortDirection}
+            onsort={handleSort}
+            onrowselection={handleRowSelection}
+            show-row-number-column
+        ></lightning-datatable>
+
+        <!-- Empty state -->
+        <template if:true={showEmptyState}>
+            <div class="slds-align_absolute-center slds-m-vertical_large">
+                <p class="slds-text-color_weak">No records found. Adjust filters and click Search.</p>
+            </div>
+        </template>
+
+    </div>
+
+    <!-- ── Re-acceptance confirmation modal ─────────────────────────────── -->
+    <template if:true={showConfirmModal}>
+        <section role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="modal-heading"
+            class="slds-modal slds-fade-in-open">
+            <div class="slds-modal__container">
+
+                <!-- Header -->
+                <header class="slds-modal__header">
+                    <button class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse"
+                        title="Close" onclick={handleCancelSend}>
+                        <lightning-icon icon-name="utility:close" size="small"
+                            alternative-text="Close"></lightning-icon>
+                    </button>
+                    <h2 id="modal-heading" class="slds-modal__title slds-hyphenate">
+                        Confirm Re-acceptance Request
+                    </h2>
+                </header>
+
+                <!-- Body -->
+                <div class="slds-modal__content slds-p-around_medium">
+                    <p class="slds-m-bottom_small">
+                        You are about to send re-acceptance notifications for the following:
+                    </p>
+                    <ul class="slds-list_dotted slds-m-bottom_medium">
+                        <li>
+                            <strong>{selectedIds.length}</strong> partner agreement(s) selected
+                        </li>
+                        <li>
+                            <strong>{uniqueAccountCount}</strong> unique account(s) will receive notifications
+                        </li>
+                    </ul>
+                    <p class="slds-text-color_weak slds-text-body_small">
+                        This action will trigger email notifications to each affected account.
+                        This cannot be undone.
+                    </p>
+                </div>
+
+                <!-- Footer -->
+                <footer class="slds-modal__footer">
+                    <lightning-button
+                        variant="neutral"
+                        label="Go Back"
+                        onclick={handleCancelSend}
+                        class="slds-m-right_small"
+                    ></lightning-button>
+                    <lightning-button
+                        variant="brand"
+                        label="Yes, Send"
+                        onclick={handleConfirmSend}
+                    ></lightning-button>
+                </footer>
+
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+
+</template>

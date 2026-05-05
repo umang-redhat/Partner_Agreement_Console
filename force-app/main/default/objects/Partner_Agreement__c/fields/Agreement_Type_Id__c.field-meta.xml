@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Agreement_Type_Id__c</fullName>
+    <label>Agreement Type ID</label>
+    <length>255</length>
+    <type>Text</type>
+    <unique>false</unique>
+    <externalId>false</externalId>
+    <description>Stores the Pdf_Id__c value of the linked Partner_Agreement_Type__mdt record. Used to associate this agreement instance with its master agreement type definition.</description>
+</CustomField>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Activation_Date__c</fullName>
+    <description>ECM-73829: Changed existing field label &apos;Activation Date&apos; to &apos;Acceptance Date&apos; (Activation_Date)</description>
+    <encryptionScheme>None</encryptionScheme>
+    <label>Acceptance Date</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Date</type>
+</CustomField>

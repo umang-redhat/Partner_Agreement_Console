@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomTab xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Partner Agreement Console home and search</description>
+    <label>Partner Agreement Console</label>
+    <lwcComponent>partnerAgreementConsole</lwcComponent>
+    <motif>Custom18: Hand shake</motif>
+</CustomTab>

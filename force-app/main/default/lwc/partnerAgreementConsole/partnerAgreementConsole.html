@@ -1,0 +1,231 @@
+<template>
+    <div class="pa-shell">
+        <!-- CATALOG (agreement profiles list — image 2) -->
+        <template if:true={isCatalog}>
+            <div class="pa-header">
+                <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+                    <div>
+                        <div class="pa-header-title">Partner Agreements Console</div>
+                    </div>
+                </div>
+            </div>
+
+            <template if:true={hasActionRequiredAccounts}>
+                <div class="slds-p-horizontal_medium slds-p-top_small">
+                    <div class="pa-bulk-bar slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+                        <span class="slds-text-body_regular">
+                            Accounts where action is required: <strong>{coverageMetrics.needsAcceptance}</strong>
+                        </span>
+                        <lightning-button variant="brand" label="View Action Required Accounts" onclick={handleViewActionRequired}></lightning-button>
+                    </div>
+                </div>
+            </template>
+            
+
+            <div class="slds-p-around_medium">
+                <template if:true={catalogLoading}>
+                    <lightning-spinner alternative-text="Loading"></lightning-spinner>
+                </template>
+                <template if:true={catalogError}>
+                    <p class="slds-text-color_error">{catalogError}</p>
+                </template>
+                <template if:true={hasCatalogRows}>
+                    <div class="slds-grid slds-grid_align-spread slds-m-bottom_x-small">
+                        <p class="slds-text-body_small">{catalogResultSummary}</p>
+                        <lightning-button variant="neutral" label="Advanced Search" onclick={handleOpenAdvancedSearch}></lightning-button>
+                    </div>
+                    <lightning-datatable
+                        key-field="catalogKey"
+                        data={sortedCatalogRows}
+                        columns={catalogColumns}
+                        sorted-by={catalogSortField}
+                        sorted-direction={catalogSortDirection}
+                        onsort={handleCatalogSort}
+                        onrowaction={handleCatalogRowAction}
+                        show-row-number-column
+                    ></lightning-datatable>
+                </template>
+                <template if:false={hasCatalogRows}>
+                    <template if:false={catalogLoading}>
+                        <p class="slds-text-color_weak">No agreement profiles yet. Create agreements or import data.</p>
+                    </template>
+                </template>
+            </div>
+        </template>
+
+        <!-- COVERAGE (accounts under one agreement — image 1) -->
+        <template if:true={isCoverage}>
+            <div class="pa-header">
+                <div class="slds-text-body_small slds-m-bottom_xx-small">
+                    <button type="button" class="slds-button slds-button_reset" style="color: #b4d9ff" onclick={handleBackToCatalog}>
+                        Partner Agreements
+                    </button>
+                    <span class="slds-text-color_inverse-weak"> / </span>
+                    <span>{coverageDisplayTitle}</span>
+                    <template if:true={coverageVersionLabel}>
+                        <span> — {coverageVersionLabel}</span>
+                    </template>
+                </div>
+                <div class="slds-grid slds-grid_align-spread">
+                    <div>
+                        <h1 class="pa-header-title">{coverageDisplayTitle}</h1>
+                        <template if:true={coverageVersionLabel}>
+                            <div class="pa-header-sub">{coverageVersionLabel}</div>
+                        </template>
+                        <p class="pa-header-sub slds-m-top_x-small">Partner accounts linked to this agreement profile. Status uses activation and expiration on each record.</p>
+                    </div>
+                    <div class="pa-metric-grid" style="min-width: 16rem">
+                        <div class="pa-metric-tile">
+                            <div class="pa-metric-value">{coverageMetrics.totalAccounts}</div>
+                            <div class="pa-metric-label">Total Accounts</div>
+                        </div>
+                        <div class="pa-metric-tile">
+                            <div class="pa-metric-value">{coverageMetrics.accepted}</div>
+                            <div class="pa-metric-label">Accepted</div>
+                        </div>
+                        <div class="pa-metric-tile">
+                            <div class="pa-metric-value">{coverageMetrics.needsAcceptance}</div>
+                            <div class="pa-metric-label">Needs Acceptance</div>
+                        </div>
+                        <div class="pa-metric-tile">
+                            <div class="pa-metric-value">{coverageMetrics.pending}</div>
+                            <div class="pa-metric-label">Pending / Other</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pa-toolbar pa-toolbar-border">
+                <div class="slds-grid slds-wrap slds-grid_vertical-align-end slds-gutters_x-small">
+                    <div class="slds-col slds-grow">
+                        <lightning-input
+                            type="search"
+                            variant="label-hidden"
+                            placeholder="Search accounts, MDM ID, signed by..."
+                            value={coverageSearch}
+                            onchange={handleCoverageSearchChange}
+                        ></lightning-input>
+                    </div>
+                    <div class="slds-col slds-no-flex">
+                        <lightning-button class="slds-m-right_x-small" variant="brand" label="Search" onclick={handleCoverageSearchRun}></lightning-button>
+                    </div>
+                    <div class="slds-col slds-no-flex">
+                        <lightning-button label="Filters" icon-name="utility:filterList"></lightning-button>
+                    </div>
+                    <div class="slds-col slds-no-flex">
+                        <lightning-button label="Column Settings" icon-name="utility:settings"></lightning-button>
+                    </div>
+                    <div class="slds-col slds-no-flex">
+                        <lightning-button variant="neutral" label="Advanced Search" onclick={handleOpenAdvancedSearch}></lightning-button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="slds-p-horizontal_medium slds-p-top_small">
+                <div class="slds-button-group-row slds-wrap" role="group">
+                    <template for:each={coverageTabButtons} for:item="tb">
+                        <lightning-button
+                            key={tb.value}
+                            data-tab={tb.value}
+                            label={tb.label}
+                            variant={tb.variant}
+                            onclick={handleCoverageTabClick}
+                        ></lightning-button>
+                    </template>
+                </div>
+            </div>
+
+            <template if:true={showBulkBar}>
+                <div class="slds-p-horizontal_medium slds-p-top_small">
+                    <div class="pa-bulk-bar slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+                        <span class="slds-text-body_small">{bulkSelectionLabel}</span>
+                        <div>
+                            <lightning-button class="slds-m-right_x-small" variant="brand" label="Send Agreement for Signature" onclick={handleBulkSendSignature}></lightning-button>
+                            <lightning-button class="slds-m-right_x-small" variant="neutral" label="Select All" onclick={handleSelectAllAccounts}></lightning-button>
+                            <lightning-button variant="neutral" label="Clear Selection" onclick={handleClearCoverageSelection}></lightning-button>
+                        </div>
+                    </div>
+                </div>
+            </template>
+
+            <div class="slds-p-around_medium">
+                <template if:true={coverageLoading}>
+                    <lightning-spinner alternative-text="Loading"></lightning-spinner>
+                </template>
+                <template if:true={coverageError}>
+                    <p class="slds-text-color_error">{coverageError}</p>
+                </template>
+                <template if:true={hasCoverageRows}>
+                    <div class="slds-grid slds-grid_align-spread slds-m-bottom_x-small">
+                        <p class="slds-text-body_small">{coverageResultSummary}</p>
+                        <div class="slds-button-group-row">
+                            <lightning-button label="Previous" disabled={disableCovPrev} onclick={handleCovPrev}></lightning-button>
+                            <template for:each={coveragePageNumbers} for:item="pn">
+                                <lightning-button
+                                    key={pn.value}
+                                    class="pa-page-btn"
+                                    label={pn.label}
+                                    variant={pn.variant}
+                                    data-page={pn.value}
+                                    onclick={handleCovPageClick}
+                                ></lightning-button>
+                            </template>
+                            <lightning-button label="Next" disabled={disableCovNext} onclick={handleCovNext}></lightning-button>
+                        </div>
+                    </div>
+                    <lightning-datatable
+                        key={coverageTableKey}
+                        data-id="coverageTable"
+                        key-field="agreementId"
+                        data={coverageRows}
+                        columns={coverageColumns}
+                        onrowselection={handleCoverageRowSelection}
+                        onrowaction={handleCoverageRowAction}
+                    ></lightning-datatable>
+                </template>
+                <template if:false={hasCoverageRows}>
+                    <template if:false={coverageLoading}>
+                        <p class="slds-text-color_weak">No accounts for this agreement with the current filters.</p>
+                    </template>
+                </template>
+            </div>
+        </template>
+
+        <!-- PARTNER AGREEMENT SEARCH (embedded) -->
+        <template if:true={isSearch}>
+            <div class="pa-header">
+                <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+                    <div>
+                        <!-- Breadcrumb -->
+                        <nav class="slds-breadcrumb slds-m-bottom_xx-small" aria-label="Breadcrumb">
+                            <ol class="slds-breadcrumb__list">
+                                <li class="slds-breadcrumb__item">
+                                    <button type="button" class="slds-button slds-button_reset pa-breadcrumb-link"
+                                        onclick={handleBackToCatalog}>
+                                        Agreement Summary
+                                    </button>
+                                </li>
+                                <li class="slds-breadcrumb__item" aria-current="page">
+                                    <span>{searchViewTitle}</span>
+                                </li>
+                            </ol>
+                        </nav>
+                        <div class="pa-header-title">{searchViewTitle}</div>
+                    </div>
+                    <lightning-button
+                        variant="neutral"
+                        icon-name="utility:back"
+                        label="Back to Summary"
+                        onclick={handleBackToCatalog}
+                    ></lightning-button>
+                </div>
+            </div>
+
+            <!-- Embedded Partner Agreement Search component -->
+            <c-partner-agreement-search
+                embedded={searchEmbedded}
+                agreement-type-filter={searchAgreementTypeFilter}
+            ></c-partner-agreement-search>
+        </template>
+    </div>
+</template>

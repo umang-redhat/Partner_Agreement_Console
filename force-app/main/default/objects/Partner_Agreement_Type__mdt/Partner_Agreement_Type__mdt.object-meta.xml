@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Master list of partner agreement types. Each record defines a named type and version, its lifecycle status, and the dates on which it became effective or was deprecated. Used to drive the Partner Agreement Console catalog and filter options.</description>
+    <label>Partner Agreement Type</label>
+    <pluralLabel>Partner Agreement Types</pluralLabel>
+    <visibility>Public</visibility>
+</CustomObject>

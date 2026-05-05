@@ -1,0 +1,135 @@
+:host {
+    display: block;
+}
+
+.pa-shell {
+    background: var(--slds-g-color-neutral-base-95, #f3f3f3);
+    min-height: 100vh;
+}
+
+.pa-header {
+    background: linear-gradient(90deg, #032d60 0%, #014486 100%);
+    color: #fff;
+    padding: 1rem 1.25rem;
+    border-radius: 0.25rem 0.25rem 0 0;
+}
+
+.pa-header a,
+.pa-header .slds-breadcrumb__item a {
+    color: #b4d9ff;
+}
+
+.pa-breadcrumb-link {
+    color: #b4d9ff;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.pa-breadcrumb-link:hover {
+    color: #ffffff;
+}
+
+.pa-header-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #fff;
+}
+
+.pa-header-sub {
+    font-size: 0.8125rem;
+    opacity: 0.9;
+    margin-top: 0.25rem;
+}
+
+.pa-toolbar {
+    background: #fff;
+    border: 1px solid var(--slds-g-color-border-base-1, #dddbda);
+    border-top: none;
+    padding: 0.75rem 1rem;
+}
+
+.pa-toolbar-border {
+    border-radius: 0 0 0.25rem 0.25rem;
+}
+
+.agreement-badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.75rem;
+}
+
+.agreement-badge--success {
+    background: #2e844a;
+    color: #fff;
+}
+
+.agreement-badge--warning {
+    background: #fe9339;
+    color: #181818;
+}
+
+.agreement-badge--pending {
+    background: #f9e3b6;
+    color: #3e3e3c;
+}
+
+.agreement-badge--neutral {
+    background: #706e6b;
+    color: #fff;
+}
+
+.pa-status-cell {
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+.pa-metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    gap: 0.75rem;
+}
+
+.pa-metric-tile {
+    background: #fff;
+    border: 1px solid var(--slds-g-color-border-base-1, #dddbda);
+    border-radius: 0.25rem;
+    padding: 0.75rem 0.5rem;
+    text-align: center;
+}
+
+.pa-metric-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #032d60;
+}
+
+.pa-metric-label {
+    font-size: 0.75rem;
+    color: #3e3e3c;
+    margin-top: 0.25rem;
+}
+
+.pa-bulk-bar {
+    background: #eef4ff;
+    border: 1px solid #c9d7fb;
+    border-radius: 0.25rem;
+    padding: 0.5rem 0.75rem;
+}
+
+.pa-page-btn {
+    min-width: 2.25rem;
+}
+
+.pa-search-filter-card {
+    padding: 0.5rem 0.6rem;
+    border-color: #d8dde6;
+    background: #fff;
+}
+
+.pa-search-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 2.25rem;
+}
