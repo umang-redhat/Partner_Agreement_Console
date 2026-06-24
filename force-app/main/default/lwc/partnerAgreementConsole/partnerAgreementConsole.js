@@ -64,6 +64,7 @@ export default class PartnerAgreementConsole extends NavigationMixin(LightningEl
 
     // ── Embedded search state ───────────────────────────────────────────────
     @track searchAgreementTypeFilter = null;
+    @track searchAgreementTypeLabel = null;
     searchEmbedded = true;
 
     hasPageRefInitialized = false;
@@ -105,7 +106,7 @@ export default class PartnerAgreementConsole extends NavigationMixin(LightningEl
     get isSearch()   { return this.view === VIEW_SEARCH;   }
 
     get searchViewTitle() {
-        return this.searchAgreementTypeFilter || 'Partner Agreement Search';
+        return this.searchAgreementTypeLabel || 'Partner Agreement Search';
     }
 
     get hasCatalogRows()  { return this.catalogRows  && this.catalogRows.length  > 0; }
@@ -226,13 +227,15 @@ export default class PartnerAgreementConsole extends NavigationMixin(LightningEl
 
     // ── Navigation ──────────────────────────────────────────────────────────
     openCoverage(row) {
-        this.searchAgreementTypeFilter = row.agreementName || null;
+        this.searchAgreementTypeFilter = row.catalogKey || null;
+        this.searchAgreementTypeLabel  = row.agreementName || null;
         this.view = VIEW_SEARCH;
         this.navigateTabWithState();
     }
 
     handleOpenAdvancedSearch() {
         this.searchAgreementTypeFilter = null;
+        this.searchAgreementTypeLabel  = null;
         this.view = VIEW_SEARCH;
         this.navigateTabWithState();
     }
@@ -241,6 +244,7 @@ export default class PartnerAgreementConsole extends NavigationMixin(LightningEl
         this.view = VIEW_CATALOG;
         this.coverageSelectedRows = [];
         this.searchAgreementTypeFilter = null;
+        this.searchAgreementTypeLabel  = null;
         this.navigateTabWithState();
     }
 

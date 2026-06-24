@@ -25,16 +25,19 @@ export default class PartnerAgreementSearch extends LightningElement {
     requestToken  = 0;
 
     // applied query filters (null until first Search click)
-    qAccountName   = null;
-    qMdmId         = null;
-    qAgreementType = null;
-    qActFrom       = null;
-    qActTo         = null;
+    qAccountName        = null;
+    qMdmId              = null;
+    qAgreementTypeKey   = null;
+    qAgreementTypeName  = null;
+    qActFrom            = null;
+    qActTo              = null;
 
     /** When true, this component is hosted inside partnerAgreementConsole. */
     @api embedded = false;
-    /** Pre-selected agreement type injected by the parent console. */
+    /** Pre-selected agreement type key (Pdf_Id__c) injected by the parent console. */
     @api agreementTypeFilter = null;
+    /** CMT label for legacy fallback when parent pre-filters by type. */
+    @api agreementTypeLabel = null;
 
     @track typeOptions = [{ label: 'All Agreement Types', value: 'ALL' }];
     @track selectedAgreementType = 'ALL';
@@ -90,8 +93,9 @@ export default class PartnerAgreementSearch extends LightningElement {
                 this.hasPageRefInitialized = true;
                 // Apply the parent-injected filter right before searching
                 if (this.agreementTypeFilter) {
-                    this.qAgreementType        = this.agreementTypeFilter;
-                    this.selectedAgreementType = this.agreementTypeFilter;
+                    this.qAgreementTypeKey        = this.agreementTypeFilter;
+                    this.selectedAgreementType    = this.agreementTypeFilter;
+                    this.qAgreementTypeName       = this.agreementTypeLabel || this.resolveTypeLabel(this.agreementTypeFilter);
                 }
                 this.executeSearch();
             }
@@ -111,18 +115,20 @@ export default class PartnerAgreementSearch extends LightningElement {
 
             this.selectedAgreementType = decodedType   || 'ALL';
             this.selectedStatus        = decodedStatus || 'ALL';
-            this.qAgreementType        = decodedType   || null;
-            this.qStatus               = decodedStatus || null;
+            this.qAgreementTypeKey     = decodedType   || null;
+            this.qAgreementTypeName    = decodedType ? this.resolveTypeLabel(decodedType) : null;
             this.qAccountName          = null;
             this.qMdmId                = null;
             this.qActFrom              = null;
             this.qActTo                = null;
+            this.qStatus               = decodedStatus || null;
             this.pageNumber            = 1;
             this.selectedIds           = [];
         } else if (!this.hasPageRefInitialized) {
             this.selectedAgreementType = 'ALL';
             this.selectedStatus        = 'ALL';
-            this.qAgreementType        = null;
+            this.qAgreementTypeKey     = null;
+            this.qAgreementTypeName    = null;
             this.qStatus               = null;
         }
 
@@ -180,9 +186,28 @@ export default class PartnerAgreementSearch extends LightningElement {
                 { label: 'All Agreement Types', value: 'ALL' },
                 ...(opts || []).map(o => ({ label: o.label, value: o.value })),
             ];
+            if (this.qAgreementTypeKey && !this.qAgreementTypeName) {
+                this.qAgreementTypeName = this.resolveTypeLabel(this.qAgreementTypeKey);
+            }
         } catch (e) {
             this.typeOptions = [{ label: 'All Agreement Types', value: 'ALL' }];
         }
+    }
+
+    resolveTypeLabel(typeKey) {
+        if (!typeKey || typeKey === 'ALL') return null;
+        const match = (this.typeOptions || []).find(o => o.value === typeKey);
+        return match ? match.label : null;
+    }
+
+    applyTypeSelection(typeKey) {
+        if (!typeKey || typeKey === 'ALL') {
+            this.qAgreementTypeKey   = null;
+            this.qAgreementTypeName  = null;
+            return;
+        }
+        this.qAgreementTypeKey  = typeKey;
+        this.qAgreementTypeName = this.resolveTypeLabel(typeKey);
     }
 
     // ── read current filter values directly from DOM ───────────────────────
@@ -206,7 +231,8 @@ export default class PartnerAgreementSearch extends LightningElement {
         return JSON.stringify({
             accountName:        this.qAccountName,
             mdmId:              this.qMdmId,
-            agreementTypeName:  this.qAgreementType,
+            agreementTypeKey:   this.qAgreementTypeKey,
+            agreementTypeName:  this.qAgreementTypeName,
             activationStatus:   this.qStatus,
             activationDateFrom: this.qActFrom,
             activationDateTo:   this.qActTo,
@@ -224,7 +250,7 @@ export default class PartnerAgreementSearch extends LightningElement {
 
         this.qAccountName          = f.accountName   || null;
         this.qMdmId                = f.mdmId         || null;
-        this.qAgreementType        = (f.agreementType && f.agreementType !== 'ALL') ? f.agreementType : null;
+        this.applyTypeSelection((f.agreementType && f.agreementType !== 'ALL') ? f.agreementType : null);
         this.qStatus               = (f.status && f.status !== 'ALL') ? f.status : null;
         this.selectedAgreementType = f.agreementType || 'ALL';
         this.selectedStatus        = f.status        || 'ALL';
@@ -245,7 +271,8 @@ export default class PartnerAgreementSearch extends LightningElement {
         });
         this.qAccountName          = null;
         this.qMdmId                = null;
-        this.qAgreementType        = null;
+        this.qAgreementTypeKey     = null;
+        this.qAgreementTypeName    = null;
         this.qStatus               = null;
         this.selectedAgreementType = 'ALL';
         this.selectedStatus        = 'ALL';
@@ -353,7 +380,8 @@ export default class PartnerAgreementSearch extends LightningElement {
         const reqJson = JSON.stringify({
             accountName:        this.qAccountName,
             mdmId:              this.qMdmId,
-            agreementTypeName:  this.qAgreementType,
+            agreementTypeKey:   this.qAgreementTypeKey,
+            agreementTypeName:  this.qAgreementTypeName,
             activationStatus:   this.qStatus,
             activationDateFrom: this.qActFrom,
             activationDateTo:   this.qActTo,

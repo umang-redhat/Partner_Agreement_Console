@@ -6,4 +6,5 @@
     <type>Text</type>
     <unique>false</unique>
     <description>Unique identifier used to link Partner_Agreement__c records (via Agreement_Type_Id__c) to this agreement type definition. Typically corresponds to a PDF document or template ID.</description>
+    <required>true</required>
 </CustomField>

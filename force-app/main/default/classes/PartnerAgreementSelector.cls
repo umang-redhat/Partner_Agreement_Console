@@ -82,13 +82,24 @@ public with sharing class PartnerAgreementSelector {
         }
 
         /**
-         * Exact match on Agreement_Name__c (agreement type).
-         * Ignored when value is blank or the sentinel 'ALL'.
+         * Filters by agreement-type key (Pdf_Id__c) from Partner_Agreement_Type__mdt.
+         * Primary match: Agreement_Type_Id__c = typeKey.
+         * Legacy fallback: records with blank Agreement_Type_Id__c matched by Agreement_Name__c = typeLabel.
+         * Ignored when typeKey is blank or the sentinel 'ALL'.
          */
-        public FilterBuilder withAgreementType(String value) {
-            if (String.isNotBlank(value) && value != 'ALL') {
-                binds.put('typeName', value);
-                parts.add('Agreement_Name__c = :typeName');
+        public FilterBuilder withAgreementTypeKey(String typeKey, String typeLabel) {
+            if (String.isBlank(typeKey) || typeKey == 'ALL') {
+                return this;
+            }
+            binds.put('typeKey', typeKey);
+            if (String.isNotBlank(typeLabel)) {
+                binds.put('typeLabel', typeLabel);
+                parts.add(
+                    '(Agreement_Type_Id__c = :typeKey OR ' +
+                    '((Agreement_Type_Id__c = NULL OR Agreement_Type_Id__c = \'\') AND Agreement_Name__c = :typeLabel))'
+                );
+            } else {
+                parts.add('Agreement_Type_Id__c = :typeKey');
             }
             return this;
         }
@@ -133,10 +144,7 @@ public with sharing class PartnerAgreementSelector {
         // ── Coverage filters ──────────────────────────────────────────────
 
         /**
-         * Filters by catalog key, supporting two formats:
-         *  - CMT-based:  a Pdf_Id__c value stored in Agreement_Type_Id__c.
-         *  - Legacy:     a tab-delimited "Agreement_Name\tVersion" string.
-         *
+         * Filters by Pdf_Id__c stored in Agreement_Type_Id__c on Partner_Agreement__c.
          * A blank key adds a {@code Id = NULL} guard (returns no rows) to
          * prevent full-table scans from callers that forget to validate input.
          */
@@ -145,27 +153,8 @@ public with sharing class PartnerAgreementSelector {
                 parts.add('Id = NULL');
                 return this;
             }
-            Integer tabIdx = catalogKey.indexOf('\t');
-            if (tabIdx < 0) {
-                binds.put('pdfIdBind', catalogKey);
-                parts.add('Agreement_Type_Id__c = :pdfIdBind');
-            } else {
-                String nameSeg = catalogKey.substring(0, tabIdx);
-                String verSeg  = tabIdx + 1 < catalogKey.length()
-                    ? catalogKey.substring(tabIdx + 1) : '';
-                if (String.isBlank(nameSeg)) {
-                    parts.add('Agreement_Name__c = NULL');
-                } else {
-                    binds.put('covName', nameSeg);
-                    parts.add('Agreement_Name__c = :covName');
-                }
-                if (String.isNotBlank(verSeg)) {
-                    binds.put('covVer', verSeg);
-                    parts.add('Version__c = :covVer');
-                } else {
-                    parts.add('(Version__c = NULL OR Version__c = \'\')');
-                }
-            }
+            binds.put('pdfIdBind', catalogKey);
+            parts.add('Agreement_Type_Id__c = :pdfIdBind');
             return this;
         }
 
