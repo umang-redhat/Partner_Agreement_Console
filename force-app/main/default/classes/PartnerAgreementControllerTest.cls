@@ -150,6 +150,69 @@ private class PartnerAgreementControllerTest {
         Test.stopTest();
 
         System.assertNotEquals(null, opts);
+        System.assert(opts.size() > 0, 'Active CMT records should produce type options.');
+        for (PartnerAgreementController.TypeOption o : opts) {
+            System.assertNotEquals(o.label, o.value,
+                'Option value must be a unique key (Pdf_Id), not the display label.');
+        }
+    }
+
+    @IsTest
+    static void searchFiltersByAgreementTypeKey() {
+        PartnerAgreementController.SearchRequest req = blankSearchReq();
+        req.agreementTypeKey  = 'COC-v1';
+        req.agreementTypeName = 'Code of Conduct';
+
+        Test.startTest();
+        PartnerAgreementController.SearchResult res =
+            PartnerAgreementController.searchAgreements(toJson(req));
+        Test.stopTest();
+
+        System.assertEquals(2, res.totalCount, 'COC-v1 key should match both keyed records.');
+    }
+
+    @IsTest
+    static void searchLegacyFallbackMatchesBlankTypeIdByName() {
+        PartnerAgreementController.SearchRequest req = blankSearchReq();
+        req.agreementTypeKey  = 'NDA-v1';
+        req.agreementTypeName = 'Technology Alliance NDA';
+
+        Test.startTest();
+        PartnerAgreementController.SearchResult res =
+            PartnerAgreementController.searchAgreements(toJson(req));
+        Test.stopTest();
+
+        System.assertEquals(1, res.totalCount, 'Legacy record without Agreement_Type_Id__c should match by name.');
+        System.assertEquals('Technology Alliance NDA', res.rows[0].agreementName);
+    }
+
+    @IsTest
+    static void searchSameLabelDifferentKeyDoesNotCrossMatch() {
+        Account a1 = [SELECT Id FROM Account WHERE Name = 'Acme Global' LIMIT 1];
+        insert new Partner_Agreement__c(
+            Account__c           = a1.Id,
+            Agreement_Name__c    = 'Code of Conduct',
+            Agreement_Type_Id__c = 'OTHER-v1',
+            Agreement_ID__c      = 'OTHER-v1',
+            MDM_ID__c            = 'MDM-OTHER-1',
+            Activation_Status__c = 'Pending',
+            Activation_Date__c   = Date.today()
+        );
+
+        PartnerAgreementController.SearchRequest req = blankSearchReq();
+        req.agreementTypeKey  = 'COC-v1';
+        req.agreementTypeName = 'Code of Conduct';
+
+        Test.startTest();
+        PartnerAgreementController.SearchResult res =
+            PartnerAgreementController.searchAgreements(toJson(req));
+        Test.stopTest();
+
+        System.assertEquals(2, res.totalCount,
+            'Filter by COC-v1 must not include records keyed to OTHER-v1 even when labels match.');
+        for (PartnerAgreementController.SearchRow row : res.rows) {
+            System.assertNotEquals('MDM-OTHER-1', row.mdmId);
+        }
     }
 
     @IsTest

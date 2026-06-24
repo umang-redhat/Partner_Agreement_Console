@@ -81,6 +81,9 @@ public with sharing class PartnerAgreementController {
     public class SearchRequest {
         @AuraEnabled public String  accountName;
         @AuraEnabled public String  mdmId;
+        /** Pdf_Id__c from Partner_Agreement_Type__mdt. */
+        @AuraEnabled public String  agreementTypeKey;
+        /** CMT Label; used only for legacy records with blank Agreement_Type_Id__c. */
         @AuraEnabled public String  agreementTypeName;
         @AuraEnabled public String  activationStatus;
         @AuraEnabled public Date    activationDateFrom;
@@ -249,7 +252,7 @@ public with sharing class PartnerAgreementController {
     public static List<TypeOption> getAgreementTypeOptions() {
         List<TypeOption> out = new List<TypeOption>();
         for (Partner_Agreement_Type__mdt cmt : [
-            SELECT Label
+            SELECT Label, Version__c, Pdf_Id__c
             FROM   Partner_Agreement_Type__mdt
             WHERE  Status__c = 'Active' OR Status__c = NULL
             ORDER BY Label
@@ -257,7 +260,7 @@ public with sharing class PartnerAgreementController {
         ]) {
             TypeOption o = new TypeOption();
             o.label = cmt.Label;
-            o.value = cmt.Label;
+            o.value = cmt.Pdf_Id__c;
             out.add(o);
         }
         return out;
@@ -369,7 +372,7 @@ public with sharing class PartnerAgreementController {
         return new PartnerAgreementSelector.FilterBuilder()
             .withAccountName(req.accountName)
             .withMdmId(req.mdmId)
-            .withAgreementType(req.agreementTypeName)
+            .withAgreementTypeKey(req.agreementTypeKey, req.agreementTypeName)
             .withStatus(req.activationStatus)
             .withActivationFrom(req.activationDateFrom)
             .withActivationTo(req.activationDateTo);
@@ -388,8 +391,7 @@ public with sharing class PartnerAgreementController {
     /** Maps one CMT record to a CatalogRow DTO. */
     private static CatalogRow toCatalogRow(
             Partner_Agreement_Type__mdt cmt, Map<String, Integer> countByKey) {
-        String  pdfId  = String.isBlank(cmt.Pdf_Id__c)
-            ? legacyCatalogKey(cmt.Label, cmt.Version__c) : cmt.Pdf_Id__c;
+        String  pdfId  = cmt.Pdf_Id__c;
         Integer cnt    = countByKey.containsKey(pdfId) ? countByKey.get(pdfId) : 0;
         CatalogRow row = new CatalogRow();
         row.catalogKey           = pdfId;
@@ -498,10 +500,5 @@ public with sharing class PartnerAgreementController {
         m.pending          = 0;
         m.failed           = 0;
         return m;
-    }
-
-    /** Legacy tab-delimited catalog key for CMT records without a Pdf_Id__c value. */
-    private static String legacyCatalogKey(String name, String version) {
-        return (name == null ? '' : name) + '\t' + (version == null ? '' : version);
     }
 }
